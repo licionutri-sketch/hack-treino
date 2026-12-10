@@ -1,17 +1,21 @@
 # Ficha: app de foco com câmera (computador, no navegador)
 
 ## 3 passos
-1. **Preparar:** escrevo a atividade, respondo "Por que isso é importante para você?" e escolho uma de 3 opções: trabalho no computador, leitura em livro físico ou escrita em caderno.
-2. **Focar:** vejo o cronômetro (25 min) e o descanso (5 min). Se fico 10 segundos distraído (saí da frente, olhei para o lado ou há um celular na câmera), uma voz diz quanto falta e lembra o meu porquê. Olhar para baixo é distração só no computador.
+1. **Preparar:** escrevo a atividade, "Por que isso é importante para você?" e escolho: computador, livro físico ou caderno.
+2. **Focar:** cronômetro (25 min + 5 de descanso) numa janelinha flutuante, com botão Pausar. Se fico 10 segundos distraído (saí da frente, olhei para o lado ou peguei o celular), uma voz diz quanto falta e lembra meu porquê. No máximo um aviso por minuto. Quando volto, ela elogia. Olhar para baixo é distração só no computador.
 3. **Terminar:** vejo quanto tempo foquei e quantas vezes me distraí.
 
+São 10 falas de chamada e 5 de elogio, sem repetir em seguida, para eu não me acostumar e ignorar.
+
+**Modo demonstração:** bloco de 1 minuto.
+
 ## IA
-Cria frases de incentivo a partir do meu porquê. Hoje aparecem como resposta marcada "Exemplo".
+Cria falas a partir do meu porquê. Hoje aparecem marcadas "Exemplo".
 
 ## Fica de fora hoje
-Ver qual página está aberta, versão de celular, login, histórico. A imagem da câmera não é gravada nem enviada.
+Ver a página aberta, celular, login, histórico. A câmera não grava nada, e a tela avisa.
 
 ## Testes de pronto
-- **T1:** preencho tudo, clico em "Começar" e vejo o cronômetro correndo com o meu porquê.
-- **T2:** saio da frente por 10 segundos e ouço a voz com o tempo que falta e o meu porquê.
-- **T3:** clico em "Encerrar" e vejo o tempo focado e o número de distrações.
+- **T1:** clico em "Começar" e vejo o cronômetro com meu porquê.
+- **T2:** saio por 10 segundos e ouço a chamada; volto e ouço o elogio.
+- **T3:** clico em "Encerrar" e vejo tempo focado e distrações.
