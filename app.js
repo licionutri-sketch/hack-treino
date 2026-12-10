@@ -28,31 +28,88 @@ const ATIVIDADES = {
   caderno: 'Escrita em caderno'
 };
 
-// Primeira chamada, curta. As posições pares lembram o porquê; as ímpares só incentivam.
-// O app alterna entre as duas, para o motivo não virar repetição.
-const CHAMADAS = [
-  'Ei, lembra por que você começou: {porque}.',
+// As falas nunca repetem o que a pessoa escreveu. O app procura palavras do texto,
+// descobre o tema e escolhe frases prontas sobre ele. Não é IA: é de graça e roda no navegador.
+// "palavras" é comparado com o texto sem acentos.
+const TEMAS = {
+  tempoLivre: {
+    palavras: /\b(tempo|livre|liberdade|noite|descans|lazer|cedo)/,
+    curtas: ['Seu tempo livre está logo ali. Volta!', 'Quanto antes terminar, mais o dia é seu.', 'Imagina a noite leve, sem nada pendente.'],
+    fortes: ['Ei, cada minuto aí fora sai do seu tempo livre. Volta agora e garante a sua noite.']
+  },
+  treino: {
+    palavras: /\b(trein|academia|exercicio|corrida|correr|musculacao)/,
+    curtas: ['Aquele treino sem pressa está te esperando.', 'Termina aqui e vai mexer esse corpo.', 'Foco agora, treino depois. Bora!'],
+    fortes: ['Ó, se isso atrasar, quem sai perdendo é o seu treino. Volta agora, você merece esse horário.']
+  },
+  comida: {
+    palavras: /\b(comer|comida|alimenta|cozinh|jantar|almoc)/,
+    curtas: ['Imagina comer com calma hoje. Volta!', 'Uma refeição sem correria começa agora.', 'Termina isso e vai comer bem.'],
+    fortes: ['Se isso se arrastar, hoje vira lanche correndo de novo. Volta agora e garante uma refeição de verdade.']
+  },
+  saude: {
+    palavras: /\b(saude|viver|vida|dormir|sono|ansiedade|paz|bem.estar|qualidade)/,
+    curtas: ['Viver melhor começa neste bloco.', 'Sua cabeça vai agradecer quando acabar.', 'Cuida de você: termina isso.'],
+    fortes: ['Pendência acumulada pesa na cabeça e no sono. Volta agora e tira esse peso de cima de você.']
+  },
+  familia: {
+    palavras: /\b(familia|filh|mae\b|pai\b|pais\b|namorad|espos|marido|amig)/,
+    curtas: ['Tem gente querida esperando você terminar.', 'Termina aqui e vai curtir quem você ama.', 'Mais foco agora, mais presença depois.'],
+    fortes: ['Pensa em quem quer a sua companhia hoje. Volta, termina, e depois esteja lá por inteiro.']
+  },
+  estudo: {
+    palavras: /\b(estud|prova|concurso|faculdade|aprender|residencia|curso|ler\b|capitulo|passar)/,
+    curtas: ['Cada página te deixa mais perto. Volta!', 'Quem aprova é quem volta. Bora!', 'Seu eu do futuro está torcendo por essa leitura.'],
+    fortes: ['Se liga! O resultado que você quer é construído exatamente nestes minutos. Volta pro estudo agora.']
+  },
+  trabalho: {
+    palavras: /\b(trabalh|paciente|client|consulta|prazo|chefe|entregar|projeto|agenda|atender|organizar)/,
+    curtas: ['Coisa organizada, cabeça tranquila. Volta!', 'Falta pouco para riscar isso da lista.', 'Quem depende do seu trabalho agradece.'],
+    fortes: ['Ei, essa tarefa não vai se fazer sozinha, e amanhã ela volta maior. Resolve agora, você sabe como.']
+  },
+  dinheiro: {
+    palavras: /\b(dinheiro|grana|pagar|salario|divida|renda|financ|contas\b|boleto)/,
+    curtas: ['Esse foco vale dinheiro. Volta!', 'Seu bolso agradece cada minuto aqui.', 'Contas em dia começam com tarefa feita.'],
+    fortes: ['Se liga, parado isso não paga nada. Volta agora e faz o seu esforço virar resultado no bolso.']
+  },
+  criacao: {
+    palavras: /\b(video|publicar|post|escrever|roteiro|conteudo|carrossel|criar)/,
+    curtas: ['Tem gente esperando para ver o que você cria.', 'Ideia boa só vale quando sai. Volta!', 'Mais um parágrafo e a coisa anda.'],
+    fortes: ['Rascunho parado ninguém vê. Volta agora, termina do jeito que der e depois você melhora.']
+  }
+};
+
+// Usado quando o texto não combina com nenhum tema.
+const SEM_TEMA = {
+  curtas: ['Lembra por que você começou. Volta!', 'Isso importa para você. Bora!', 'Pensa em como vai ser bom terminar.']
+};
+
+// Incentivos que servem para qualquer um. O app alterna entre estes e os do tema.
+const CHAMADAS_GERAIS = [
   'Cadê você? Só mais {falta} e o descanso é seu.',
-  'Pensa no que te trouxe aqui: {porque}.',
   'Volta aqui. Começar era o mais difícil, e você já fez.',
-  'Você me contou o motivo: {porque}.',
   'Um passinho só: volta e faz a próxima parte.',
-  'Isso tudo tem um porquê: {porque}.',
   'A distração pode esperar. Faltam {falta}.',
-  'Não esquece: {porque}.',
   'Respira fundo e volta. Você dá conta.'
 ];
 
 // Se a pessoa continua fora: mais longa e mais firme.
-const CHAMADAS_FORTES = [
-  'Se liga! Você mesmo me disse que isso é importante: {porque}. Volta agora.',
+const FORTES_GERAIS = [
   'Ei, já faz um tempo que você saiu. Se parar agora, essa tarefa vai te perseguir até a noite.',
   'Para tudo e me escuta. Você já começou, não joga esse esforço fora. Faltam {falta}.',
   'Imagina o alívio de ver isso pronto. Está na sua mão: volta agora e termina.',
-  'Larga o que você está fazendo e lembra do seu objetivo: {porque}. Ainda dá tempo.'
+  'Larga o que você está fazendo. Você prometeu isso a si mesmo, e ainda dá tempo de cumprir.'
 ];
 
-const ELOGIOS = ['Boa!', 'Isso!', 'Aí sim!', 'Mandou bem!', 'Voltou!'];
+const ELOGIOS = [
+  'Boa!', 'Isso!', 'Aí sim!', 'Mandou bem!', 'Muito bem!', 'Legal!', 'Ótimo!', 'Parabéns, voltou!'
+];
+
+// Descobre os temas do que a pessoa escreveu.
+function detectarTemas(texto) {
+  const limpo = texto.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  return Object.keys(TEMAS).filter(nome => TEMAS[nome].palavras.test(limpo));
+}
 
 const EXEMPLOS = [
   { atividade: 'Responder e organizar a agenda', porque: 'quero terminar hoje e ter a noite livre', tipo: 'computador' },
@@ -98,14 +155,11 @@ function sortear(total, anterior, aleatorio = Math.random) {
   return i >= anterior ? i + 1 : i;
 }
 
-function montarFala(modelo, faltaSeg, porque) {
-  const motivo = porque.trim().replace(/[.!?]+$/, '');
+// Preenche quanto tempo falta, no singular quando for 1.
+function montarFala(modelo, faltaSeg) {
   const falta = textoFalta(faltaSeg);
-  let frase = modelo;
-  if (falta.startsWith('1 ')) frase = frase.replace('Faltam {', 'Falta {').replace('Restam {', 'Resta {');
-  frase = frase.replace('{falta}', () => falta).replace('{porque}', () => motivo);
-  // Letra maiúscula no começo de cada frase.
-  return frase.replace(/(^|[.!?] )(\p{Ll})/gu, (tudo, antes, letra) => antes + letra.toUpperCase());
+  const frase = falta.startsWith('1 ') ? modelo.replace('Faltam {', 'Falta {') : modelo;
+  return frase.replace('{falta}', falta);
 }
 
 // Posição do rosto a partir de pontos do MediaPipe.
@@ -166,26 +220,35 @@ function criarSessao(dados, demo = false) {
     ultimoAviso: null,
     distracoes: 0,
     tempoDistraido: 0,
+    temas: detectarTemas(dados.atividade + ' ' + dados.porque),
     chamadas: 0,             // quantas chamadas curtas já saíram
-    ultimaComMotivo: null,
-    ultimaSemMotivo: null,
-    ultimaForte: null,
+    fortes: 0,               // quantas chamadas fortes já saíram
+    ultimaDoTema: null,
+    ultimaGeral: null,
+    ultimaForteDoTema: null,
+    ultimaForteGeral: null,
     ultimoElogio: null
   };
 }
 
-// Alterna: uma chamada com o porquê, a seguinte sem.
+function escolher(s, chave, lista, aleatorio) {
+  s[chave] = sortear(lista.length, s[chave], aleatorio);
+  return lista[s[chave]];
+}
+
+// Alterna: uma chamada sobre o tema da pessoa, a seguinte geral.
 function proximaCurta(s, aleatorio) {
-  const resto = s.chamadas % 2;
-  const chave = resto === 0 ? 'ultimaComMotivo' : 'ultimaSemMotivo';
-  s[chave] = sortear(CHAMADAS.length / 2, s[chave], aleatorio);
-  s.chamadas += 1;
-  return CHAMADAS[s[chave] * 2 + resto];
+  const doTema = s.temas.length ? s.temas.flatMap(t => TEMAS[t].curtas) : SEM_TEMA.curtas;
+  return s.chamadas++ % 2 === 0
+    ? escolher(s, 'ultimaDoTema', doTema, aleatorio)
+    : escolher(s, 'ultimaGeral', CHAMADAS_GERAIS, aleatorio);
 }
 
 function proximaForte(s, aleatorio) {
-  s.ultimaForte = sortear(CHAMADAS_FORTES.length, s.ultimaForte, aleatorio);
-  return CHAMADAS_FORTES[s.ultimaForte];
+  const doTema = s.temas.flatMap(t => TEMAS[t].fortes);
+  return s.fortes++ % 2 === 0 && doTema.length
+    ? escolher(s, 'ultimaForteDoTema', doTema, aleatorio)
+    : escolher(s, 'ultimaForteGeral', FORTES_GERAIS, aleatorio);
 }
 
 // Depois do último bloco vem o descanso longo.
@@ -256,7 +319,7 @@ function avancar(s, dt, situacao, aleatorio = Math.random) {
         const modelo = nova ? proximaCurta(s, aleatorio) : proximaForte(s, aleatorio);
         s.ultimoAviso = s.tempo;
         s.avisado = true;
-        eventos.push({ tipo: 'chamada', forte: !nova, fala: montarFala(modelo, s.focoTotal - s.tempo, s.porque) });
+        eventos.push({ tipo: 'chamada', forte: !nova, fala: montarFala(modelo, s.focoTotal - s.tempo) });
       }
     }
   } else if (s.fora > 0) {

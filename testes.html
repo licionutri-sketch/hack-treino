@@ -45,20 +45,37 @@ teste('T2: com 9 segundos fora, nenhum aviso', () => {
   const s = criarSessao(dados);
   igual(passar(s, 9, 'fora').length, 0);
 });
-teste('T2: com 10 segundos fora, a primeira chamada lembra o porquê', () => {
+teste('T2: com 10 segundos fora, a primeira chamada é sobre o tema do porquê', () => {
   const s = criarSessao(dados);
   const c = so(passar(s, 10, 'fora'), 'chamada');
   igual(c.length, 1);
-  certo(c[0].fala.toLowerCase().includes('quero ter a noite livre'), c[0].fala);
+  certo(TEMAS.tempoLivre.curtas.concat(TEMAS.trabalho.curtas).includes(c[0].fala), c[0].fala);
 });
-teste('As chamadas alternam: uma com o porquê, a seguinte sem', () => {
+teste('A voz nunca repete o que a pessoa escreveu', () => {
+  const texto = { ...dados, atividade: 'Organizar minha agenda', porque: 'ter mais liberdade para comer melhor e treinar' };
+  const s = criarSessao(texto);
+  const falas = passar(s, 400, 'fora').filter(e => e.tipo === 'chamada').map(e => e.fala.toLowerCase());
+  certo(falas.length > 5, 'poucas falas');
+  falas.forEach(f => certo(!f.includes(texto.porque) && !f.includes('organizar minha agenda'), f));
+});
+teste('Reconhece os temas, com ou sem acento', () => {
+  const temas = detectarTemas('Organizar a agenda para ter tempo livre, comer melhor, treinar e viver com saúde');
+  ['trabalho', 'tempoLivre', 'comida', 'treino', 'saude'].forEach(t => certo(temas.includes(t), t));
+  certo(detectarTemas('minha FAMÍLIA').includes('familia'));
+});
+teste('Texto sem tema conhecido usa frases gerais', () => {
+  const s = criarSessao({ ...dados, atividade: 'xyz', porque: 'porque sim' });
+  igual(s.temas.length, 0);
+  certo(SEM_TEMA.curtas.includes(passar(s, 10, 'fora')[0].fala));
+});
+teste('As chamadas alternam: uma do tema, a seguinte geral', () => {
   const s = criarSessao(dados);
-  const falas = [];
   for (let i = 0; i < 6; i++) {
-    falas.push(so(passar(s, 10, 'fora'), 'chamada')[0].fala.toLowerCase());
+    const f = so(passar(s, 10, 'fora'), 'chamada')[0].fala;
+    const doTema = s.temas.some(t => TEMAS[t].curtas.includes(f));
+    igual(doTema, i % 2 === 0);
     passar(s, 3, 'foco');
   }
-  falas.forEach((f, i) => igual(f.includes('quero ter a noite livre'), i % 2 === 0));
 });
 teste('T2: ao voltar, elogia', () => {
   const s = criarSessao(dados);
@@ -79,12 +96,14 @@ teste('Continuando fora, repete a cada 30 segundos com frase forte', () => {
   igual(passar(s, 1, 'fora')[0].forte, true);
   igual(passar(s, 30, 'fora')[0].forte, true);
 });
+const curtas = [...CHAMADAS_GERAIS, ...SEM_TEMA.curtas, ...Object.values(TEMAS).flatMap(t => t.curtas)];
+const fortes = [...FORTES_GERAIS, ...Object.values(TEMAS).flatMap(t => t.fortes)];
 teste('A chamada forte é mais longa que a curta', () => {
-  const maiorCurta = Math.max(...CHAMADAS.map(c => c.length));
-  CHAMADAS_FORTES.forEach(c => certo(c.length > maiorCurta, c));
+  const maiorCurta = Math.max(...curtas.map(c => c.length));
+  fortes.forEach(c => certo(c.length > maiorCurta, c));
 });
 teste('Com 1 minuto, a frase fica no singular', () => {
-  igual(montarFala('Volta! {porque}. Faltam {falta}.', 60, 'passar no concurso.'), 'Volta! Passar no concurso. Falta 1 minuto.');
+  igual(montarFala('Volta! Faltam {falta}.', 60), 'Volta! Falta 1 minuto.');
 });
 teste('T3: resumo conta tempo focado e distrações', () => {
   const s = criarSessao(dados);
@@ -152,13 +171,14 @@ teste('Borda: tempo zero, vazio ou grande demais no Pomodoro é recusado', () =>
   igual(validarPreparo({ ...meu, longo: 1.5 }).length, 1);
   igual(validarPreparo(meu).length, 0);
 });
-teste('São 10 chamadas curtas, 5 fortes e 5 elogios, todos diferentes', () => {
-  igual(new Set(CHAMADAS).size, 10);
-  igual(new Set(CHAMADAS_FORTES).size, 5);
-  igual(new Set(ELOGIOS).size, 5);
+teste('Nenhuma fala está repetida nas listas', () => {
+  [curtas, fortes, ELOGIOS].forEach(lista => igual(new Set(lista).size, lista.length));
+});
+teste('Os elogios são curtos', () => {
+  ELOGIOS.forEach(e => certo(e.length <= 20, e));
 });
 teste('Nenhuma fala fica com campo sem preencher', () => {
-  [...CHAMADAS, ...CHAMADAS_FORTES].forEach(c => certo(!/[{}]/.test(montarFala(c, 90, 'teste')), c));
+  [...curtas, ...fortes].forEach(c => certo(!/[{}]/.test(montarFala(c, 90)), c));
 });
 teste('Nunca repete a mesma fala em seguida', () => {
   let anterior = null;

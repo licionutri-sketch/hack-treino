@@ -11,10 +11,10 @@ Em tarefas maçantes (ler, escrever, organizar a agenda, editar vídeo), o celul
 ## A solução
 
 1. **Preparar:** o que vou fazer, por que isso é importante para mim, e como: computador, livro físico ou caderno.
-2. **Focar:** em ciclos de Pomodoro ajustáveis (padrão: 4 blocos de 25 minutos, com descansos). Ficou 10 segundos distraído, uma voz lembra o seu porquê e diz quanto falta. Demorou a voltar, ela chama mais firme. Voltou, ela elogia.
+2. **Focar:** em ciclos de Pomodoro ajustáveis (padrão: 4 blocos de 25 minutos, com descansos). Ficou 10 segundos distraído, uma voz te chama falando do tema do seu porquê. Demorou a voltar, ela chama mais firme. Voltou, ela elogia.
 3. **Terminar:** quanto tempo você focou e quantas vezes se distraiu.
 
-Alarme sempre igual a gente aprende a ignorar. Por isso são 10 chamadas curtas, 5 firmes e 5 elogios, sem repetir em seguida.
+Alarme sempre igual a gente aprende a ignorar. Por isso as falas variam por tema, com elogios curtos, sem repetir em seguida.
 
 ## Como usar
 
@@ -37,11 +37,12 @@ Alarme sempre igual a gente aprende a ignorar. Por isso são 10 chamadas curtas,
   - [Falas variadas e elogio](docs/adr/0004-falas-variadas.md)
   - [Voz que insiste](docs/adr/0005-voz-que-insiste.md)
   - [Pomodoro ajustável](docs/adr/0006-pomodoro.md)
+  - [Falas por tema, sem IA paga](docs/adr/0007-falas-por-tema.md)
 - Feito por Luan, com o Claude Code escrevendo o código e o Luan definindo o problema, decidindo e conferindo cada versão. Histórico nos commits.
 
 ## Limites e próximos passos
 
-- As falas são **exemplos prontos** com o seu porquê. A versão real usaria uma IA para criar falas novas, com a chave guardada num servidor.
+- As falas são **exemplos prontos**, escolhidos pelo tema do seu porquê. A versão real usaria uma IA para criar falas novas, com a chave guardada num servidor.
 - O celular só é visto se aparecer na câmera.
 - O app não sabe qual página está aberta no computador.
 - Os limites de "olhar para o lado" e "para baixo" ainda precisam de ajuste com mais pessoas.
