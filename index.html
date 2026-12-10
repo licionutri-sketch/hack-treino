@@ -39,6 +39,8 @@
 
     <label class="opcao"><input type="checkbox" id="demo"> Modo demonstração (foco de 1 minuto)</label>
 
+    <p class="aviso">👀 <strong>Ao começar, olhe para a tela por 3 segundos.</strong> É assim que o app aprende onde fica o seu rosto quando você está focado, para perceber quando você se vira. Ele não identifica quem você é.</p>
+
     <p id="erros" class="erro" role="alert"></p>
     <button id="comecar" class="principal">Começar</button>
   </section>
@@ -190,7 +192,7 @@ async function comecar() {
   atualizar('foco');
   calar();
   abrirJanela();            // precisa vir direto do clique
-  falar('Vamos lá. Olhe para a tela por alguns segundos.');
+  falar('Vamos lá. Olhe para a tela por três segundos, para eu aprender onde fica o seu rosto.');
 
   try {
     const nova = await ligarCamera($('video'));
@@ -215,6 +217,7 @@ function observar() {
     if (amostras.length >= 6) {
       const meio = chave => amostras.map(a => a[chave]).sort((a, b) => a - b)[Math.floor(amostras.length / 2)];
       base = { lado: meio('lado'), vertical: meio('vertical') };
+      falar('Pronto, aprendi. Bom foco!');
     }
   }
   return classificar(leitura, sessao.tipo, base);
@@ -258,6 +261,7 @@ function atualizar(situacao) {
   const foco = formatarTempo(sessao.focoTotal - sessao.tempo);
   const descanso = formatarTempo(sessao.descansoTotal - sessao.descanso);
   let texto = avisoCamera || TEXTOS[situacao];
+  if (camera && !base && situacao === 'foco') texto = '👀 Olhe para a tela: estou aprendendo onde fica o seu rosto...';
   if (sessao.pausada) texto = '⏸️ Pausado';
   else if (sessao.fase === 'descanso') texto = '☕ Hora do descanso';
   else if (sessao.fase === 'fim') texto = '✅ Todos os blocos concluídos. Clique em Encerrar.';
