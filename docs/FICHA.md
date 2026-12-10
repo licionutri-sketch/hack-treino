@@ -2,10 +2,10 @@
 
 ## 3 passos
 1. **Preparar:** escrevo a atividade, "Por que isso é importante para você?" e escolho: computador, livro físico ou caderno.
-2. **Focar:** cronômetro (25 min + 5 de descanso) numa janelinha flutuante, com botão Pausar. Se fico 10 segundos distraído (saí da frente, olhei para o lado ou peguei o celular), uma voz diz quanto falta e lembra meu porquê. No máximo um aviso por minuto. Quando volto, ela elogia. Olhar para baixo é distração só no computador.
+2. **Focar:** cronômetro (25 min + 5 de descanso) numa janelinha flutuante, com botão Pausar. Se fico 10 segundos distraído (saí da frente, olhei para o lado ou peguei o celular), uma voz curta lembra meu porquê e diz quanto falta. Se continuo fora, a cada 30 segundos ela chama mais firme. A frase aparece na janelinha. Quando volto, ela elogia. Olhar para baixo é distração só no computador.
 3. **Terminar:** vejo quanto tempo foquei e quantas vezes me distraí.
 
-São 10 falas de chamada e 5 de elogio, sem repetir em seguida, para eu não me acostumar e ignorar.
+São 10 chamadas curtas, 5 firmes e 5 elogios, sem repetir em seguida, para eu não me acostumar.
 
 **Modo demonstração:** bloco de 1 minuto.
 

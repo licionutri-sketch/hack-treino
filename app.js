@@ -1,0 +1,220 @@
+// Regras do app. Nada aqui mexe na tela: quem chama é o index.html.
+
+const CONFIG = {
+  focoSeg: 25 * 60,
+  descansoSeg: 5 * 60,
+  demoFocoSeg: 60,
+  demoDescansoSeg: 15,
+  limiteSeg: 10,          // tempo distraído até contar uma distração
+  repetirSeg: 30,         // se continuar fora, chama de novo, com mais força
+  voltaSeg: 1.5,          // tempo focado para considerar que a pessoa voltou
+  desvioLado: 0.18,       // quanto o rosto precisa virar para o lado
+  desvioBaixo: 0.12       // quanto o rosto precisa abaixar
+};
+
+const ATIVIDADES = {
+  computador: 'Trabalho no computador',
+  livro: 'Leitura em livro físico',
+  caderno: 'Escrita em caderno'
+};
+
+// Primeira chamada: curta, com o porquê logo no começo.
+const CHAMADAS = [
+  'Ei, lembra: {porque}. Faltam {falta}.',
+  'Volta! {porque}. Faltam {falta}.',
+  'Seu motivo: {porque}. Faltam {falta}.',
+  'Psiu: {porque}. Restam {falta}.',
+  'Foco: {porque}. Faltam {falta}.',
+  'Bora: {porque}. Restam {falta}.',
+  'Opa! {porque}. Faltam {falta}.',
+  'É por isto: {porque}. Faltam {falta}.',
+  'Respira: {porque}. Restam {falta}.',
+  'Comigo: {porque}. Faltam {falta}.'
+];
+
+// Se a pessoa continua fora: mais longa e mais firme.
+const CHAMADAS_FORTES = [
+  'Se liga! Você me disse que isso é importante: {porque}. Volta agora. Faltam {falta}.',
+  'Ei, já faz um tempo que você saiu. Lembra do que está em jogo: {porque}. Faltam {falta}.',
+  'Para tudo e me escuta. Você começou por um motivo: {porque}. Não deixa para depois. Faltam {falta}.',
+  'Você consegue, mas precisa voltar agora. Pensa bem: {porque}. Faltam {falta}.',
+  'Larga o que está na sua mão. O seu objetivo é este: {porque}. Ainda dá tempo. Faltam {falta}.'
+];
+
+const ELOGIOS = ['Boa!', 'Isso!', 'Aí sim!', 'Mandou bem!', 'Voltou!'];
+
+const EXEMPLOS = [
+  { atividade: 'Responder e organizar a agenda', porque: 'quero terminar hoje e ter a noite livre', tipo: 'computador' },
+  { atividade: 'Ler um capítulo de nutrição', porque: 'quero atender melhor meus pacientes', tipo: 'livro' },
+  { atividade: 'Escrever o roteiro de um vídeo', porque: 'prometi publicar nesta semana', tipo: 'caderno' }
+];
+
+function validarPreparo(dados) {
+  const erros = [];
+  const atividade = (dados.atividade || '').trim();
+  const porque = (dados.porque || '').trim();
+  if (!atividade) erros.push('Escreva o que você vai fazer.');
+  if (atividade.length > 100) erros.push('A atividade pode ter no máximo 100 letras.');
+  if (!porque) erros.push('Escreva por que isso é importante para você.');
+  if (porque.length > 200) erros.push('O porquê pode ter no máximo 200 letras.');
+  if (!Object.keys(ATIVIDADES).includes(dados.tipo)) erros.push('Escolha uma das 3 opções.');
+  return erros;
+}
+
+function formatarTempo(seg) {
+  const s = Math.max(0, Math.ceil(seg));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function textoFalta(seg) {
+  const s = Math.max(1, Math.ceil(seg));
+  if (s < 60) return s + (s === 1 ? ' segundo' : ' segundos');
+  const m = Math.round(s / 60);
+  return m + (m === 1 ? ' minuto' : ' minutos');
+}
+
+// Escolhe uma fala diferente da anterior.
+function sortear(total, anterior, aleatorio = Math.random) {
+  if (anterior === null || total < 2) return Math.floor(aleatorio() * total);
+  const i = Math.floor(aleatorio() * (total - 1));
+  return i >= anterior ? i + 1 : i;
+}
+
+function montarFala(modelo, faltaSeg, porque) {
+  const motivo = porque.trim().replace(/[.!?]+$/, '');
+  const falta = textoFalta(faltaSeg);
+  let frase = modelo;
+  if (falta.startsWith('1 ')) frase = frase.replace('Faltam {', 'Falta {').replace('Restam {', 'Resta {');
+  frase = frase.replace('{falta}', () => falta).replace('{porque}', () => motivo);
+  // Letra maiúscula no começo de cada frase.
+  return frase.replace(/(^|[.!?] )(\p{Ll})/gu, (tudo, antes, letra) => antes + letra.toUpperCase());
+}
+
+// Posição do rosto a partir de pontos do MediaPipe.
+// lado: onde o nariz está entre as bordas do rosto. vertical: onde está entre olhos e boca.
+function medirRosto(p) {
+  const olhosY = (p[33].y + p[263].y) / 2;
+  const bocaY = (p[13].y + p[14].y) / 2;
+  return {
+    lado: (p[1].x - p[234].x) / (p[454].x - p[234].x),
+    vertical: (p[1].y - olhosY) / (bocaY - olhosY)
+  };
+}
+
+// leitura = { rosto: {lado, vertical} ou null, pessoa: bool, celular: bool }
+// Devolve 'foco', 'celular', 'fora', 'lado' ou 'baixo'.
+function classificar(leitura, tipo, base) {
+  const olhaParaBaixo = tipo !== 'computador';
+  if (leitura.celular) return 'celular';
+  if (!leitura.rosto) {
+    // Lendo ou escrevendo, o rosto pode sumir porque a cabeça está abaixada.
+    return olhaParaBaixo && leitura.pessoa ? 'foco' : 'fora';
+  }
+  if (!base) return 'foco';
+  if (Math.abs(leitura.rosto.lado - base.lado) > CONFIG.desvioLado) return 'lado';
+  if (!olhaParaBaixo && leitura.rosto.vertical - base.vertical > CONFIG.desvioBaixo) return 'baixo';
+  return 'foco';
+}
+
+function criarSessao(dados, demo = false) {
+  return {
+    atividade: dados.atividade.trim(),
+    porque: dados.porque.trim(),
+    tipo: dados.tipo,
+    focoTotal: demo ? CONFIG.demoFocoSeg : CONFIG.focoSeg,
+    descansoTotal: demo ? CONFIG.demoDescansoSeg : CONFIG.descansoSeg,
+    fase: 'foco',            // 'foco', 'descanso' ou 'fim'
+    pausada: false,
+    tempo: 0,                // tempo de foco já passado
+    descanso: 0,
+    fora: 0,                 // tempo seguido distraído
+    volta: 0,                // tempo seguido focado depois de sair
+    distraido: false,
+    avisado: false,
+    ultimoAviso: null,
+    distracoes: 0,
+    tempoDistraido: 0,
+    ultimaChamada: null,
+    ultimaForte: null,
+    ultimoElogio: null
+  };
+}
+
+// Avança o relógio em dt segundos. Devolve os acontecimentos (falas e mudanças de fase).
+function avancar(s, dt, situacao, aleatorio = Math.random) {
+  const eventos = [];
+  if (s.pausada || s.fase === 'fim' || dt <= 0) return eventos;
+
+  if (s.fase === 'descanso') {
+    s.descanso = Math.min(s.descansoTotal, s.descanso + dt);
+    if (s.descanso >= s.descansoTotal) {
+      s.fase = 'fim';
+      eventos.push({ tipo: 'fimDescanso', fala: 'Descanso acabou. Quando quiser, começamos outro bloco.' });
+    }
+    return eventos;
+  }
+
+  const passo = Math.min(dt, s.focoTotal - s.tempo);
+  s.tempo += passo;
+
+  if (situacao !== 'foco') {
+    s.volta = 0;
+    s.fora += passo;
+    if (s.fora >= CONFIG.limiteSeg) {
+      const nova = !s.distraido;
+      if (nova) {
+        s.distraido = true;
+        s.distracoes += 1;
+        s.tempoDistraido += s.fora;
+      } else {
+        s.tempoDistraido += passo;
+      }
+      const repetir = !nova && s.tempo - s.ultimoAviso >= CONFIG.repetirSeg;
+      if ((nova || repetir) && s.tempo < s.focoTotal) {
+        const lista = nova ? CHAMADAS : CHAMADAS_FORTES;
+        const chave = nova ? 'ultimaChamada' : 'ultimaForte';
+        s[chave] = sortear(lista.length, s[chave], aleatorio);
+        s.ultimoAviso = s.tempo;
+        s.avisado = true;
+        eventos.push({ tipo: 'chamada', forte: !nova, fala: montarFala(lista[s[chave]], s.focoTotal - s.tempo, s.porque) });
+      }
+    }
+  } else if (s.fora > 0) {
+    s.volta += passo;
+    if (s.volta >= CONFIG.voltaSeg) {
+      if (s.avisado) {
+        s.ultimoElogio = sortear(ELOGIOS.length, s.ultimoElogio, aleatorio);
+        eventos.push({ tipo: 'elogio', fala: ELOGIOS[s.ultimoElogio] });
+      }
+      s.fora = 0;
+      s.volta = 0;
+      s.distraido = false;
+      s.avisado = false;
+    }
+  }
+
+  if (s.tempo >= s.focoTotal) {
+    s.fase = 'descanso';
+    eventos.push({ tipo: 'fimFoco', fala: 'Bloco concluído. Você conseguiu! Agora descanse.' });
+  }
+  return eventos;
+}
+
+function resumo(s) {
+  return {
+    focadoSeg: Math.max(0, s.tempo - s.tempoDistraido),
+    totalSeg: s.tempo,
+    distracoes: s.distracoes
+  };
+}
+
+// Guarda o último preenchimento no próprio navegador.
+function salvarPreparo(dados, armazem = window.localStorage) {
+  try { armazem.setItem('foco.preparo', JSON.stringify(dados)); return true; }
+  catch (e) { return false; }
+}
+
+function carregarPreparo(armazem = window.localStorage) {
+  try { return JSON.parse(armazem.getItem('foco.preparo')); }
+  catch (e) { return null; }
+}

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testes · Volta pro Foco</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Testes</h1>
+  <h2 id="placar">Rodando...</h2>
+  <ul id="lista"></ul>
+</main>
+<script src="app.js"></script>
+<script>
+const testes = [];
+const teste = (nome, fn) => testes.push({ nome, fn });
+function certo(condicao, detalhe = '') { if (!condicao) throw new Error(detalhe || 'condição falsa'); }
+function igual(a, b) { certo(a === b, `esperado ${b}, veio ${a}`); }
+
+const dados = { atividade: 'Agenda', porque: 'quero ter a noite livre', tipo: 'computador' };
+// Passa o tempo em passos de meio segundo e junta o que aconteceu.
+function passar(s, seg, situacao) {
+  const eventos = [];
+  for (let i = 0; i < seg * 2; i++) eventos.push(...avancar(s, 0.5, situacao));
+  return eventos;
+}
+const so = (eventos, tipo) => eventos.filter(e => e.tipo === tipo);
+const rosto = (lado, vertical) => ({ rosto: { lado, vertical }, pessoa: true, celular: false });
+const base = { lado: 0.5, vertical: 0.5 };
+
+teste('T1: bloco começa com 25:00, descanso 05:00 e o porquê guardado', () => {
+  const s = criarSessao(dados);
+  igual(formatarTempo(s.focoTotal), '25:00');
+  igual(formatarTempo(s.descansoTotal), '05:00');
+  igual(s.porque, 'quero ter a noite livre');
+});
+teste('T1: o cronômetro anda', () => {
+  const s = criarSessao(dados);
+  passar(s, 5, 'foco');
+  igual(formatarTempo(s.focoTotal - s.tempo), '24:55');
+});
+teste('T2: com 9 segundos fora, nenhum aviso', () => {
+  const s = criarSessao(dados);
+  igual(passar(s, 9, 'fora').length, 0);
+});
+teste('T2: com 10 segundos fora, chama com o tempo que falta e o porquê', () => {
+  const s = criarSessao(dados);
+  const c = so(passar(s, 10, 'fora'), 'chamada');
+  igual(c.length, 1);
+  certo(c[0].fala.toLowerCase().includes('quero ter a noite livre'), c[0].fala);
+  certo(c[0].fala.includes('25 minutos'), c[0].fala);
+});
+teste('T2: ao voltar, elogia', () => {
+  const s = criarSessao(dados);
+  passar(s, 12, 'fora');
+  igual(so(passar(s, 3, 'foco'), 'elogio').length, 1);
+});
+teste('Chama a cada nova saída, mesmo dentro do mesmo minuto', () => {
+  const s = criarSessao(dados);
+  for (let i = 0; i < 3; i++) {
+    igual(so(passar(s, 10, 'fora'), 'chamada').length, 1);
+    passar(s, 3, 'foco');
+  }
+});
+teste('Continuando fora, repete a cada 30 segundos com frase forte', () => {
+  const s = criarSessao(dados);
+  igual(passar(s, 10, 'fora')[0].forte, false);
+  igual(passar(s, 29, 'fora').length, 0);
+  igual(passar(s, 1, 'fora')[0].forte, true);
+  igual(passar(s, 30, 'fora')[0].forte, true);
+});
+teste('A chamada forte é mais longa que a curta', () => {
+  const maiorCurta = Math.max(...CHAMADAS.map(c => c.length));
+  CHAMADAS_FORTES.forEach(c => certo(c.length > maiorCurta, c));
+});
+teste('Com 1 minuto, a frase fica no singular', () => {
+  igual(montarFala('Volta! {porque}. Faltam {falta}.', 60, 'passar no concurso.'), 'Volta! Passar no concurso. Falta 1 minuto.');
+});
+teste('T3: resumo conta tempo focado e distrações', () => {
+  const s = criarSessao(dados);
+  passar(s, 60, 'foco');
+  passar(s, 20, 'celular');
+  passar(s, 40, 'foco');
+  const r = resumo(s);
+  igual(r.distracoes, 1);
+  igual(r.focadoSeg, 100);
+});
+teste('Olhadinha de menos de 10 segundos não conta', () => {
+  const s = criarSessao(dados);
+  passar(s, 8, 'lado'); passar(s, 3, 'foco'); passar(s, 8, 'lado');
+  igual(s.distracoes, 0);
+});
+teste('Pausado, o tempo não anda e não há aviso', () => {
+  const s = criarSessao(dados);
+  s.pausada = true;
+  igual(passar(s, 30, 'fora').length, 0);
+  igual(s.tempo, 0);
+});
+teste('Modo demonstração: 1 minuto, depois descanso e fim', () => {
+  const s = criarSessao(dados, true);
+  igual(so(passar(s, 60, 'foco'), 'fimFoco').length, 1);
+  igual(s.fase, 'descanso');
+  igual(so(passar(s, 15, 'foco'), 'fimDescanso').length, 1);
+  igual(s.fase, 'fim');
+});
+teste('São 10 chamadas curtas, 5 fortes e 5 elogios, todos diferentes', () => {
+  igual(new Set(CHAMADAS).size, 10);
+  igual(new Set(CHAMADAS_FORTES).size, 5);
+  igual(new Set(ELOGIOS).size, 5);
+});
+teste('Toda chamada diz quanto falta e o porquê', () => {
+  [...CHAMADAS, ...CHAMADAS_FORTES].forEach(c => certo(c.includes('{falta}') && c.includes('{porque}'), c));
+});
+teste('Nunca repete a mesma fala em seguida', () => {
+  let anterior = null;
+  for (let i = 0; i < 500; i++) {
+    const n = sortear(10, anterior);
+    certo(n !== anterior && n >= 0 && n < 10, 'índice ' + n);
+    anterior = n;
+  }
+});
+teste('Celular na câmera é distração nas 3 atividades', () => {
+  Object.keys(ATIVIDADES).forEach(t => igual(classificar({ ...rosto(0.5, 0.5), celular: true }, t, base), 'celular'));
+});
+teste('Olhar para o lado é distração nas 3 atividades', () => {
+  Object.keys(ATIVIDADES).forEach(t => igual(classificar(rosto(0.8, 0.5), t, base), 'lado'));
+});
+teste('Olhar para baixo é distração só no computador', () => {
+  igual(classificar(rosto(0.5, 0.7), 'computador', base), 'baixo');
+  igual(classificar(rosto(0.5, 0.7), 'livro', base), 'foco');
+  igual(classificar(rosto(0.5, 0.7), 'caderno', base), 'foco');
+});
+teste('Sair da frente é distração; cabeça baixa no livro não', () => {
+  igual(classificar({ rosto: null, pessoa: false, celular: false }, 'livro', base), 'fora');
+  igual(classificar({ rosto: null, pessoa: true, celular: false }, 'livro', base), 'foco');
+  igual(classificar({ rosto: null, pessoa: true, celular: false }, 'computador', base), 'fora');
+});
+teste('Borda: campos vazios mostram aviso', () => {
+  igual(validarPreparo({ atividade: '  ', porque: '', tipo: 'livro' }).length, 2);
+});
+teste('Borda: texto longo demais é recusado', () => {
+  igual(validarPreparo({ ...dados, porque: 'a'.repeat(201) }).length, 1);
+});
+teste('Borda: tempo zero ou negativo não muda nada', () => {
+  const s = criarSessao(dados);
+  avancar(s, 0, 'fora'); avancar(s, -5, 'fora');
+  igual(s.tempo, 0);
+  igual(formatarTempo(-3), '00:00');
+});
+teste('Salva e carrega o preenchimento', () => {
+  const m = {};
+  const armazem = { setItem: (k, v) => m[k] = v, getItem: k => m[k] ?? null };
+  salvarPreparo(dados, armazem);
+  igual(carregarPreparo(armazem).porque, dados.porque);
+});
+
+let ok = 0;
+testes.forEach(t => {
+  const li = document.createElement('li');
+  try { t.fn(); ok++; li.textContent = '✅ ' + t.nome; }
+  catch (e) { li.textContent = '❌ ' + t.nome + ' (' + e.message + ')'; li.className = 'erro'; }
+  document.getElementById('lista').append(li);
+});
+const placar = document.getElementById('placar');
+placar.textContent = `${ok} de ${testes.length} testes passaram`;
+placar.style.color = ok === testes.length ? '#14603a' : '#a4161a';
+</script>
+</body>
+</html>

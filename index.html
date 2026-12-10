@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volta pro Foco</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Volta pro Foco</h1>
+  <p class="sub">Quando você se distrai, eu te chamo de volta e lembro o seu porquê.</p>
+
+  <section id="preparo">
+    <div id="exemplos"></div>
+
+    <label for="atividade">O que você vai fazer?</label>
+    <input id="atividade" maxlength="100" placeholder="Ex.: arrumar a agenda">
+
+    <label for="porque">Por que isso é importante para você?</label>
+    <textarea id="porque" maxlength="200" rows="2" placeholder="Ex.: quero ter a noite livre"></textarea>
+
+    <fieldset>
+      <legend>Como você vai fazer?</legend>
+      <label class="opcao"><input type="radio" name="tipo" value="computador" checked> Trabalho no computador</label>
+      <label class="opcao"><input type="radio" name="tipo" value="livro"> Leitura em livro físico</label>
+      <label class="opcao"><input type="radio" name="tipo" value="caderno"> Escrita em caderno</label>
+    </fieldset>
+
+    <label class="opcao"><input type="checkbox" id="demo"> Modo demonstração (bloco de 1 minuto)</label>
+
+    <p id="erros" class="erro" role="alert"></p>
+    <button id="comecar" class="principal">Começar</button>
+  </section>
+
+  <section id="sessao" hidden>
+    <p id="tarefa"></p>
+    <div class="blocos">
+      <div class="bloco" id="blocoFoco"><span>Foco</span><strong id="tempoFoco">25:00</strong></div>
+      <div class="bloco" id="blocoDescanso"><span>Descanso</span><strong id="tempoDescanso">05:00</strong></div>
+    </div>
+    <p class="porque">Seu porquê: <em id="meuPorque"></em></p>
+    <p id="situacao" class="situacao" aria-live="polite"></p>
+    <p id="fala" class="fala" hidden></p>
+    <div class="botoes">
+      <button id="pausar">Pausar</button>
+      <button id="flutuar">Janelinha flutuante</button>
+      <button id="encerrar" class="principal">Encerrar</button>
+    </div>
+    <video id="video" muted playsinline></video>
+  </section>
+
+  <section id="final" hidden>
+    <h2>Seu resumo</h2>
+    <div class="blocos">
+      <div class="bloco ativo"><span>Tempo focado</span><strong id="resFocado"></strong></div>
+      <div class="bloco"><span>Distrações</span><strong id="resDistracoes"></strong></div>
+    </div>
+    <p id="resFrase"></p>
+    <button id="novo" class="principal">Novo bloco</button>
+  </section>
+
+  <p class="privacidade">🔒 A câmera não grava nem envia nada. Tudo é analisado no seu computador.</p>
+  <p class="ia"><span class="selo">Exemplo</span> As falas são frases prontas com o seu porquê. Numa próxima versão, uma IA criaria falas novas.</p>
+  <footer>Feito no Hack Brasil 2026 · 09/12/2026</footer>
+</main>
+
+<script src="app.js"></script>
+<script src="camera.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const TEXTOS = {
+  foco: '🟢 Você está focado',
+  celular: '📱 Vi um celular',
+  fora: '🚶 Não estou te vendo',
+  lado: '👀 Olhando para o lado',
+  baixo: '⬇️ Olhando para baixo'
+};
+
+let sessao = null;
+let camera = null;
+let base = null;          // posição do rosto no começo
+let amostras = [];
+let avisoCamera = '';
+let antes = 0;
+let rodada = 0;           // invalida câmera que ligou depois de encerrar
+let janela = null;        // janelinha flutuante
+
+// Relógio num "worker": continua contando mesmo com a aba escondida.
+const relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 500)'])));
+relogio.onmessage = passo;
+
+// Mostra a frase na tela e na janelinha.
+function escrever(texto) {
+  $('fala').textContent = texto;
+  $('fala').hidden = false;
+  if (janela) janela.document.getElementById('jFala').textContent = texto;
+}
+
+// As falas entram em fila: uma nunca corta a outra.
+// A frase só é escrita quando a voz começa a dizê-la.
+function falar(texto) {
+  if (!('speechSynthesis' in window)) { escrever(texto); return; }
+  const voz = new SpeechSynthesisUtterance(texto);
+  voz.lang = 'pt-BR';
+  voz.onstart = () => escrever(texto);
+  voz.onerror = () => escrever(texto);
+  if (!speechSynthesis.speaking) escrever(texto);
+  speechSynthesis.speak(voz);
+}
+
+function calar() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+function mostrar(tela) {
+  ['preparo', 'sessao', 'final'].forEach(id => $(id).hidden = id !== tela);
+}
+
+function lerFormulario() {
+  return {
+    atividade: $('atividade').value,
+    porque: $('porque').value,
+    tipo: document.querySelector('input[name=tipo]:checked').value
+  };
+}
+
+function preencher(d) {
+  $('atividade').value = d.atividade;
+  $('porque').value = d.porque;
+  const radio = document.querySelector(`input[name=tipo][value="${d.tipo}"]`);
+  if (radio) radio.checked = true;
+}
+
+function montarExemplos() {
+  const caixa = $('exemplos');
+  caixa.innerHTML = '<p>Toque num exemplo para preencher:</p>';
+  EXEMPLOS.forEach(ex => {
+    const b = document.createElement('button');
+    b.className = 'exemplo';
+    b.innerHTML = '<span class="selo">Exemplo</span> ';
+    b.append(ex.atividade);
+    b.onclick = () => preencher(ex);
+    caixa.append(b);
+  });
+  const limpar = document.createElement('button');
+  limpar.className = 'link';
+  limpar.textContent = 'Limpar exemplos';
+  limpar.onclick = () => { caixa.innerHTML = ''; preencher({ atividade: '', porque: '', tipo: 'computador' }); };
+  caixa.append(limpar);
+}
+
+async function comecar() {
+  const dados = lerFormulario();
+  const erros = validarPreparo(dados);
+  $('erros').textContent = erros.join(' ');
+  if (erros.length) return;
+
+  salvarPreparo(dados);
+  sessao = criarSessao(dados, $('demo').checked);
+  base = null;
+  amostras = [];
+  antes = performance.now();
+  const minha = ++rodada;
+
+  $('tarefa').textContent = sessao.atividade + ' · ' + ATIVIDADES[sessao.tipo];
+  $('meuPorque').textContent = sessao.porque;
+  $('fala').hidden = true;
+  $('pausar').textContent = 'Pausar';
+  avisoCamera = 'Ligando a câmera...';
+  mostrar('sessao');
+  atualizar('foco');
+  calar();
+  abrirJanela();            // precisa vir direto do clique
+  falar('Vamos lá. Olhe para a tela por alguns segundos.');
+
+  try {
+    const nova = await ligarCamera($('video'));
+    if (minha !== rodada) { nova.desligar(); return; }
+    camera = nova;
+    avisoCamera = '';
+  } catch (erro) {
+    console.error(erro);
+    if (minha !== rodada) return;
+    avisoCamera = '⚠️ Não consegui ligar a câmera. O cronômetro funciona, mas sem avisos. Permita a câmera, confira a internet e comece de novo.';
+  }
+}
+
+// Olha pela câmera e diz se a pessoa está focada.
+function observar() {
+  if (!camera) return 'foco';
+  const leitura = camera.ler();
+  if (!leitura) return 'foco';
+  if (!base) {
+    // Primeiros segundos: aprende a posição normal do rosto.
+    if (leitura.rosto) amostras.push(leitura.rosto);
+    if (amostras.length >= 6) {
+      const meio = chave => amostras.map(a => a[chave]).sort((a, b) => a - b)[Math.floor(amostras.length / 2)];
+      base = { lado: meio('lado'), vertical: meio('vertical') };
+    }
+  }
+  return classificar(leitura, sessao.tipo, base);
+}
+
+function passo() {
+  if (!sessao || sessao.fase === 'fim') return;
+  const agora = performance.now();
+  const dt = (agora - antes) / 1000;
+  antes = agora;
+  let situacao = 'foco';
+  if (sessao.fase === 'foco' && !sessao.pausada) {
+    try { situacao = observar(); }
+    catch (erro) {
+      console.error(erro);
+      camera.desligar();
+      camera = null;
+      avisoCamera = '⚠️ A câmera parou. O cronômetro continua, mas sem avisos.';
+    }
+  }
+  avancar(sessao, dt, situacao).forEach(ev => {
+    falar(ev.fala);
+    if (ev.tipo === 'fimFoco') desligarCamera();
+  });
+  atualizar(situacao);
+}
+
+function atualizar(situacao) {
+  const foco = formatarTempo(sessao.focoTotal - sessao.tempo);
+  const descanso = formatarTempo(sessao.descansoTotal - sessao.descanso);
+  let texto = avisoCamera || TEXTOS[situacao];
+  if (sessao.pausada) texto = '⏸️ Pausado';
+  else if (sessao.fase === 'descanso') texto = '☕ Hora do descanso';
+  else if (sessao.fase === 'fim') texto = '✅ Bloco e descanso concluídos. Clique em Encerrar.';
+
+  $('tempoFoco').textContent = foco;
+  $('tempoDescanso').textContent = descanso;
+  $('situacao').textContent = texto;
+  $('blocoFoco').classList.toggle('ativo', sessao.fase === 'foco');
+  $('blocoDescanso').classList.toggle('ativo', sessao.fase !== 'foco');
+
+  if (janela) {
+    const d = janela.document;
+    d.getElementById('jTempo').textContent = sessao.fase === 'foco' ? foco : descanso;
+    d.getElementById('jSituacao').textContent = texto;
+    d.getElementById('jPausar').textContent = sessao.pausada ? 'Continuar' : 'Pausar';
+  }
+}
+
+function alternarPausa() {
+  if (!sessao) return;
+  sessao.pausada = !sessao.pausada;
+  antes = performance.now();
+  $('pausar').textContent = sessao.pausada ? 'Continuar' : 'Pausar';
+  if (sessao.pausada) calar();
+  atualizar('foco');
+}
+
+async function abrirJanela() {
+  if (janela) return;
+  if (!('documentPictureInPicture' in window)) {
+    $('flutuar').hidden = true;   // só existe no Chrome e no Edge de computador
+    return;
+  }
+  try {
+    const nova = await documentPictureInPicture.requestWindow({ width: 360, height: 380 });
+    if (!sessao) { nova.close(); return; }
+    janela = nova;
+    const d = janela.document;
+    const estilo = d.createElement('link');
+    estilo.rel = 'stylesheet';
+    estilo.href = new URL('estilo.css', location.href).href;
+    d.head.append(estilo);
+    d.body.className = 'janelinha';
+    d.body.innerHTML = '<strong id="jTempo"></strong><p id="jSituacao"></p><p id="jFala" class="fala"></p><button id="jPausar">Pausar</button>';
+    d.getElementById('jFala').textContent = $('fala').hidden ? sessao.porque : $('fala').textContent;
+    d.getElementById('jPausar').onclick = alternarPausa;
+    janela.addEventListener('pagehide', () => janela = null);
+    atualizar('foco');
+  } catch (erro) {
+    console.warn(erro);
+  }
+}
+
+function desligarCamera() {
+  rodada++;
+  if (camera) camera.desligar();
+  camera = null;
+  avisoCamera = '';
+}
+
+function encerrar() {
+  const r = resumo(sessao);
+  desligarCamera();
+  if (janela) janela.close();
+  janela = null;
+  sessao = null;
+  calar();
+  $('resFocado').textContent = formatarTempo(r.focadoSeg);
+  $('resDistracoes').textContent = r.distracoes;
+  $('resFrase').textContent = r.distracoes === 0
+    ? 'Nenhuma distração. Excelente!'
+    : 'Cada vez que você voltou, já foi uma vitória.';
+  mostrar('final');
+}
+
+$('comecar').onclick = comecar;
+$('pausar').onclick = alternarPausa;
+$('flutuar').onclick = abrirJanela;
+$('encerrar').onclick = encerrar;
+$('novo').onclick = () => mostrar('preparo');
+
+montarExemplos();
+const salvo = carregarPreparo();
+if (salvo) preencher(salvo);
+</script>
+</body>
+</html>
