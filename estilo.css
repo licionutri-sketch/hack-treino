@@ -8,6 +8,8 @@ input:not([type=radio]):not([type=checkbox]), textarea {
   width: 100%; padding: 12px; font: inherit; border: 2px solid #b9c7bd; border-radius: 10px; background: #fff;
 }
 fieldset { border: 0; padding: 0; margin: 0; }
+.pomodoro { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.pomodoro label { font-weight: 400; margin: 6px 0; }
 .opcao { font-weight: 400; background: #fff; border: 2px solid #b9c7bd; border-radius: 10px; padding: 12px; margin: 8px 0; cursor: pointer; }
 button {
   font: inherit; font-weight: 600; padding: 12px 18px; border-radius: 10px;

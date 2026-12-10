@@ -24,20 +24,21 @@ async function ligarCamera(video) {
       categoryAllowlist: ['cell phone', 'person']
     });
 
-    let celularVistoEm = -Infinity;
+    const historico = [];
 
     return {
       ler() {
         if (video.readyState < 2) return null;
         const agora = performance.now();
         const pontos = rostos.detectForVideo(video, agora).faceLandmarks[0];
-        const nomes = objetos.detectForVideo(video, agora).detections.map(d => d.categories[0].categoryName);
-        if (nomes.includes('cell phone')) celularVistoEm = agora;
+        const achados = objetos.detectForVideo(video, agora).detections.map(d => d.categories[0]);
+        const celulares = achados.filter(a => a.categoryName === 'cell phone').map(a => a.score);
+        historico.push(Math.max(0, ...celulares));
+        if (historico.length > CONFIG.celularOlhadas) historico.shift();
         return {
           rosto: pontos ? medirRosto(pontos) : null,
-          pessoa: nomes.includes('person'),
-          // O detector "pisca": considera o celular presente por mais 2 segundos.
-          celular: agora - celularVistoEm < 2000
+          pessoa: achados.some(a => a.categoryName === 'person'),
+          celular: temCelular(historico)
         };
       },
       desligar() { desligar(); rostos.close(); objetos.close(); }

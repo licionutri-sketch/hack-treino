@@ -27,7 +27,17 @@
       <label class="opcao"><input type="radio" name="tipo" value="caderno"> Escrita em caderno</label>
     </fieldset>
 
-    <label class="opcao"><input type="checkbox" id="demo"> Modo demonstração (bloco de 1 minuto)</label>
+    <fieldset>
+      <legend>Seu Pomodoro</legend>
+      <div class="pomodoro">
+        <label>Foco (minutos)<input type="number" id="foco" min="1" max="90" value="25"></label>
+        <label>Descanso (minutos)<input type="number" id="descanso" min="1" max="30" value="5"></label>
+        <label>Quantos blocos<input type="number" id="blocos" min="1" max="8" value="4"></label>
+        <label>Descanso longo no final<input type="number" id="longo" min="1" max="60" value="15"></label>
+      </div>
+    </fieldset>
+
+    <label class="opcao"><input type="checkbox" id="demo"> Modo demonstração (foco de 1 minuto)</label>
 
     <p id="erros" class="erro" role="alert"></p>
     <button id="comecar" class="principal">Começar</button>
@@ -35,6 +45,7 @@
 
   <section id="sessao" hidden>
     <p id="tarefa"></p>
+    <p id="numBloco" class="situacao"></p>
     <div class="blocos">
       <div class="bloco" id="blocoFoco"><span>Foco</span><strong id="tempoFoco">25:00</strong></div>
       <div class="bloco" id="blocoDescanso"><span>Descanso</span><strong id="tempoDescanso">05:00</strong></div>
@@ -44,6 +55,7 @@
     <p id="fala" class="fala" hidden></p>
     <div class="botoes">
       <button id="pausar">Pausar</button>
+      <button id="pular">Pular para o descanso</button>
       <button id="flutuar">Janelinha flutuante</button>
       <button id="encerrar" class="principal">Encerrar</button>
     </div>
@@ -121,7 +133,11 @@ function lerFormulario() {
   return {
     atividade: $('atividade').value,
     porque: $('porque').value,
-    tipo: document.querySelector('input[name=tipo]:checked').value
+    tipo: document.querySelector('input[name=tipo]:checked').value,
+    foco: Number($('foco').value),
+    descanso: Number($('descanso').value),
+    blocos: Number($('blocos').value),
+    longo: Number($('longo').value)
   };
 }
 
@@ -130,6 +146,8 @@ function preencher(d) {
   $('porque').value = d.porque;
   const radio = document.querySelector(`input[name=tipo][value="${d.tipo}"]`);
   if (radio) radio.checked = true;
+  // Os exemplos não mexem nos tempos escolhidos.
+  Object.keys(POMODORO).forEach(chave => { if (d[chave] !== undefined) $(chave).value = d[chave]; });
 }
 
 function montarExemplos() {
@@ -217,11 +235,23 @@ function passo() {
       avisoCamera = '⚠️ A câmera parou. O cronômetro continua, mas sem avisos.';
     }
   }
-  avancar(sessao, dt, situacao).forEach(ev => {
-    falar(ev.fala);
-    if (ev.tipo === 'fimFoco') desligarCamera();
-  });
+  avancar(sessao, dt, situacao).forEach(anunciar);
   atualizar(situacao);
+}
+
+// A câmera fica ligada no descanso (sem analisar) e desliga depois do último.
+function anunciar(ev) {
+  falar(ev.fala);
+  if (ev.tipo === 'fim') desligarCamera();
+}
+
+function adiantar() {
+  if (!sessao) return;
+  calar();
+  antes = performance.now();
+  pular(sessao).forEach(anunciar);
+  $('pausar').textContent = 'Pausar';
+  atualizar('foco');
 }
 
 function atualizar(situacao) {
@@ -230,8 +260,15 @@ function atualizar(situacao) {
   let texto = avisoCamera || TEXTOS[situacao];
   if (sessao.pausada) texto = '⏸️ Pausado';
   else if (sessao.fase === 'descanso') texto = '☕ Hora do descanso';
-  else if (sessao.fase === 'fim') texto = '✅ Bloco e descanso concluídos. Clique em Encerrar.';
+  else if (sessao.fase === 'fim') texto = '✅ Todos os blocos concluídos. Clique em Encerrar.';
 
+  const numero = `Bloco ${sessao.bloco} de ${sessao.blocos}`;
+  const botaoPular = sessao.fase === 'foco' ? 'Pular para o descanso'
+    : sessao.bloco < sessao.blocos ? 'Voltar ao foco' : 'Terminar descanso';
+
+  $('numBloco').textContent = numero;
+  $('pular').textContent = botaoPular;
+  $('pular').hidden = sessao.fase === 'fim';
   $('tempoFoco').textContent = foco;
   $('tempoDescanso').textContent = descanso;
   $('situacao').textContent = texto;
@@ -241,8 +278,10 @@ function atualizar(situacao) {
   if (janela) {
     const d = janela.document;
     d.getElementById('jTempo').textContent = sessao.fase === 'foco' ? foco : descanso;
-    d.getElementById('jSituacao').textContent = texto;
+    d.getElementById('jSituacao').textContent = numero + ' · ' + texto;
     d.getElementById('jPausar').textContent = sessao.pausada ? 'Continuar' : 'Pausar';
+    d.getElementById('jPular').textContent = botaoPular;
+    d.getElementById('jPular').hidden = sessao.fase === 'fim';
   }
 }
 
@@ -271,9 +310,10 @@ async function abrirJanela() {
     estilo.href = new URL('estilo.css', location.href).href;
     d.head.append(estilo);
     d.body.className = 'janelinha';
-    d.body.innerHTML = '<strong id="jTempo"></strong><p id="jSituacao"></p><p id="jFala" class="fala"></p><button id="jPausar">Pausar</button>';
+    d.body.innerHTML = '<strong id="jTempo"></strong><p id="jSituacao"></p><p id="jFala" class="fala"></p><button id="jPausar">Pausar</button> <button id="jPular">Pular</button>';
     d.getElementById('jFala').textContent = $('fala').hidden ? sessao.porque : $('fala').textContent;
     d.getElementById('jPausar').onclick = alternarPausa;
+    d.getElementById('jPular').onclick = adiantar;
     janela.addEventListener('pagehide', () => janela = null);
     atualizar('foco');
   } catch (erro) {
@@ -305,6 +345,7 @@ function encerrar() {
 
 $('comecar').onclick = comecar;
 $('pausar').onclick = alternarPausa;
+$('pular').onclick = adiantar;
 $('flutuar').onclick = abrirJanela;
 $('encerrar').onclick = encerrar;
 $('novo').onclick = () => mostrar('preparo');

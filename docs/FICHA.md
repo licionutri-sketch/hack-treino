@@ -2,12 +2,12 @@
 
 ## 3 passos
 1. **Preparar:** escrevo a atividade, "Por que isso é importante para você?" e escolho: computador, livro físico ou caderno.
-2. **Focar:** cronômetro (25 min + 5 de descanso) numa janelinha flutuante, com botão Pausar. Se fico 10 segundos distraído (saí da frente, olhei para o lado ou peguei o celular), uma voz curta ora lembra meu porquê, ora só incentiva. Se continuo fora, a cada 30 segundos ela chama mais firme. A frase aparece na janelinha. Quando volto, ela elogia. Olhar para baixo é distração só no computador.
+2. **Focar:** Pomodoro que eu ajusto (padrão: 4 blocos de 25 min, 5 de descanso e 15 no final) numa janelinha flutuante, com Pausar e Pular. Se fico 10 segundos distraído (saí da frente, olhei para o lado ou peguei o celular), uma voz curta ora lembra meu porquê, ora só incentiva. Se continuo fora, a cada 30 segundos ela chama mais firme. A frase aparece na janelinha. Quando volto, ela elogia. Olhar para baixo é distração só no computador.
 3. **Terminar:** vejo quanto tempo foquei e quantas vezes me distraí.
 
 São 10 chamadas curtas, 5 firmes e 5 elogios, sem repetir em seguida, para eu não me acostumar.
 
-**Modo demonstração:** bloco de 1 minuto.
+**Modo demonstração:** foco de 1 minuto.
 
 ## IA
 Cria falas a partir do meu porquê. Hoje aparecem marcadas "Exemplo".

@@ -11,7 +11,7 @@ Em tarefas maçantes (ler, escrever, organizar a agenda, editar vídeo), o celul
 ## A solução
 
 1. **Preparar:** o que vou fazer, por que isso é importante para mim, e como: computador, livro físico ou caderno.
-2. **Focar:** 25 minutos, depois 5 de descanso. Ficou 10 segundos distraído, uma voz lembra o seu porquê e diz quanto falta. Demorou a voltar, ela chama mais firme. Voltou, ela elogia.
+2. **Focar:** em ciclos de Pomodoro ajustáveis (padrão: 4 blocos de 25 minutos, com descansos). Ficou 10 segundos distraído, uma voz lembra o seu porquê e diz quanto falta. Demorou a voltar, ela chama mais firme. Voltou, ela elogia.
 3. **Terminar:** quanto tempo você focou e quantas vezes se distraiu.
 
 Alarme sempre igual a gente aprende a ignorar. Por isso são 10 chamadas curtas, 5 firmes e 5 elogios, sem repetir em seguida.
@@ -21,7 +21,7 @@ Alarme sempre igual a gente aprende a ignorar. Por isso são 10 chamadas curtas,
 1. Abra no Chrome ou Edge, no computador.
 2. Preencha (ou toque num exemplo) e clique em **Começar**.
 3. Permita a câmera e olhe para a tela por alguns segundos.
-4. Para testar rápido, marque **Modo demonstração** (bloco de 1 minuto).
+4. Para testar rápido, marque **Modo demonstração** (foco de 1 minuto).
 5. Clique em **Encerrar** para ver o resumo.
 
 ## Como foi construído
@@ -36,6 +36,7 @@ Alarme sempre igual a gente aprende a ignorar. Por isso são 10 chamadas curtas,
   - [Detectar o celular](docs/adr/0003-detectar-celular.md)
   - [Falas variadas e elogio](docs/adr/0004-falas-variadas.md)
   - [Voz que insiste](docs/adr/0005-voz-que-insiste.md)
+  - [Pomodoro ajustável](docs/adr/0006-pomodoro.md)
 - Feito por Luan, com o Claude Code escrevendo o código e o Luan definindo o problema, decidindo e conferindo cada versão. Histórico nos commits.
 
 ## Limites e próximos passos

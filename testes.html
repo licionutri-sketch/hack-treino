@@ -107,11 +107,50 @@ teste('Pausado, o tempo não anda e não há aviso', () => {
   igual(s.tempo, 0);
 });
 teste('Modo demonstração: 1 minuto, depois descanso e fim', () => {
-  const s = criarSessao(dados, true);
+  const s = criarSessao({ ...dados, blocos: 1 }, true);
   igual(so(passar(s, 60, 'foco'), 'fimFoco').length, 1);
   igual(s.fase, 'descanso');
-  igual(so(passar(s, 15, 'foco'), 'fimDescanso').length, 1);
+  igual(so(passar(s, 15, 'foco'), 'fim').length, 1);
   igual(s.fase, 'fim');
+});
+const meu = { ...dados, foco: 2, descanso: 1, blocos: 2, longo: 3 };
+teste('Pomodoro: usa os tempos escolhidos', () => {
+  const s = criarSessao(meu);
+  igual(formatarTempo(s.focoTotal), '02:00');
+  igual(formatarTempo(s.descansoTotal), '01:00');
+  igual(s.blocos, 2);
+});
+teste('Pomodoro: depois do descanso começa o bloco 2; no último, descanso longo e fim', () => {
+  const s = criarSessao(meu);
+  passar(s, 120, 'foco');
+  passar(s, 60, 'foco');
+  igual(s.fase, 'foco');
+  igual(s.bloco, 2);
+  passar(s, 120, 'foco');
+  igual(s.descansoTotal, 180);
+  passar(s, 180, 'foco');
+  igual(s.fase, 'fim');
+  igual(resumo(s).focadoSeg, 240);
+});
+teste('Pomodoro: pular vai para o descanso e volta ao foco', () => {
+  const s = criarSessao(meu);
+  passar(s, 30, 'foco');
+  igual(pular(s)[0].tipo, 'fimFoco');
+  igual(s.fase, 'descanso');
+  igual(pular(s)[0].tipo, 'fimDescanso');
+  igual(s.bloco, 2);
+  igual(resumo(s).totalSeg, 30);
+});
+teste('Pomodoro: no descanso não há aviso de distração', () => {
+  const s = criarSessao(meu);
+  pular(s);
+  igual(so(passar(s, 40, 'fora'), 'chamada').length, 0);
+});
+teste('Borda: tempo zero, vazio ou grande demais no Pomodoro é recusado', () => {
+  igual(validarPreparo({ ...meu, foco: 0 }).length, 1);
+  igual(validarPreparo({ ...meu, blocos: 99 }).length, 1);
+  igual(validarPreparo({ ...meu, longo: 1.5 }).length, 1);
+  igual(validarPreparo(meu).length, 0);
 });
 teste('São 10 chamadas curtas, 5 fortes e 5 elogios, todos diferentes', () => {
   igual(new Set(CHAMADAS).size, 10);
@@ -128,6 +167,16 @@ teste('Nunca repete a mesma fala em seguida', () => {
     certo(n !== anterior && n >= 0 && n < 10, 'índice ' + n);
     anterior = n;
   }
+});
+teste('Celular falso: um palpite isolado não conta', () => {
+  igual(temCelular([0, 0, 0.9, 0, 0]), false);
+  igual(temCelular([0, 0.9, 0, 0.9, 0]), false);
+});
+teste('Celular falso: palpite com pouca certeza não conta', () => {
+  igual(temCelular([0.4, 0.45, 0.5, 0.4, 0.5]), false);
+});
+teste('Celular de verdade: visto em 3 de 5 olhadas conta', () => {
+  igual(temCelular([0.7, 0, 0.6, 0, 0.8]), true);
 });
 teste('Celular na câmera é distração nas 3 atividades', () => {
   Object.keys(ATIVIDADES).forEach(t => igual(classificar({ ...rosto(0.5, 0.5), celular: true }, t, base), 'celular'));

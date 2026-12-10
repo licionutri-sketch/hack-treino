@@ -1,13 +1,23 @@
 // Regras do app. Nada aqui mexe na tela: quem chama é o index.html.
 
+// Pomodoro: valores iniciais e limites que a pessoa pode escolher (minutos e blocos).
+const POMODORO = {
+  foco:     { padrao: 25, min: 1, max: 90, nome: 'O foco' },
+  descanso: { padrao: 5,  min: 1, max: 30, nome: 'O descanso' },
+  blocos:   { padrao: 4,  min: 1, max: 8,  nome: 'O número de blocos' },
+  longo:    { padrao: 15, min: 1, max: 60, nome: 'O descanso longo' }
+};
+
 const CONFIG = {
-  focoSeg: 25 * 60,
-  descansoSeg: 5 * 60,
   demoFocoSeg: 60,
   demoDescansoSeg: 15,
+  demoLongoSeg: 30,
   limiteSeg: 10,          // tempo distraído até contar uma distração
   repetirSeg: 30,         // se continuar fora, chama de novo, com mais força
   voltaSeg: 1.5,          // tempo focado para considerar que a pessoa voltou
+  celularCerteza: 0.55,   // certeza mínima (0 a 1) para um objeto contar como celular
+  celularOlhadas: 5,      // quantas olhadas recentes são comparadas
+  celularMinimo: 3,       // em quantas delas o celular precisa aparecer
   desvioLado: 0.18,       // quanto o rosto precisa virar para o lado
   desvioBaixo: 0.12       // quanto o rosto precisa abaixar
 };
@@ -59,6 +69,13 @@ function validarPreparo(dados) {
   if (!porque) erros.push('Escreva por que isso é importante para você.');
   if (porque.length > 200) erros.push('O porquê pode ter no máximo 200 letras.');
   if (!Object.keys(ATIVIDADES).includes(dados.tipo)) erros.push('Escolha uma das 3 opções.');
+  Object.entries(POMODORO).forEach(([chave, regra]) => {
+    const v = dados[chave];
+    if (v === undefined) return;   // sem escolha, vale o padrão
+    if (!Number.isInteger(v) || v < regra.min || v > regra.max) {
+      erros.push(`${regra.nome} vai de ${regra.min} a ${regra.max}.`);
+    }
+  });
   return erros;
 }
 
@@ -102,6 +119,13 @@ function medirRosto(p) {
   };
 }
 
+// historico = uma entrada por olhada da câmera: a certeza de ter visto um celular (0 se não viu).
+// Um palpite isolado do detector não basta.
+function temCelular(historico) {
+  return historico.slice(-CONFIG.celularOlhadas)
+    .filter(certeza => certeza >= CONFIG.celularCerteza).length >= CONFIG.celularMinimo;
+}
+
 // leitura = { rosto: {lado, vertical} ou null, pessoa: bool, celular: bool }
 // Devolve 'foco', 'celular', 'fora', 'lado' ou 'baixo'.
 function classificar(leitura, tipo, base) {
@@ -118,15 +142,22 @@ function classificar(leitura, tipo, base) {
 }
 
 function criarSessao(dados, demo = false) {
+  const escolha = chave => dados[chave] ?? POMODORO[chave].padrao;
+  const curto = demo ? CONFIG.demoDescansoSeg : escolha('descanso') * 60;
   return {
     atividade: dados.atividade.trim(),
     porque: dados.porque.trim(),
     tipo: dados.tipo,
-    focoTotal: demo ? CONFIG.demoFocoSeg : CONFIG.focoSeg,
-    descansoTotal: demo ? CONFIG.demoDescansoSeg : CONFIG.descansoSeg,
+    focoTotal: demo ? CONFIG.demoFocoSeg : escolha('foco') * 60,
+    descansoCurto: curto,
+    descansoLongo: demo ? CONFIG.demoLongoSeg : escolha('longo') * 60,
+    descansoTotal: curto,    // descanso do bloco atual
+    blocos: escolha('blocos'),
+    bloco: 1,
+    tempoAnterior: 0,        // foco somado dos blocos que já passaram
     fase: 'foco',            // 'foco', 'descanso' ou 'fim'
     pausada: false,
-    tempo: 0,                // tempo de foco já passado
+    tempo: 0,                // tempo de foco já passado neste bloco
     descanso: 0,
     fora: 0,                 // tempo seguido distraído
     volta: 0,                // tempo seguido focado depois de sair
@@ -157,6 +188,43 @@ function proximaForte(s, aleatorio) {
   return CHAMADAS_FORTES[s.ultimaForte];
 }
 
+// Depois do último bloco vem o descanso longo.
+function irParaDescanso(s, fala) {
+  const ultimo = s.blocos > 1 && s.bloco === s.blocos;
+  s.fase = 'descanso';
+  s.descanso = 0;
+  s.descansoTotal = ultimo ? s.descansoLongo : s.descansoCurto;
+  s.fora = 0;
+  s.volta = 0;
+  s.distraido = false;
+  s.avisado = false;
+  return { tipo: 'fimFoco', fala: fala || (ultimo ? 'Último bloco feito! Agora o descanso longo.' : 'Bloco concluído. Você conseguiu! Agora descanse.') };
+}
+
+// Fim do descanso: começa o próximo bloco ou encerra.
+function terminarDescanso(s) {
+  if (s.bloco >= s.blocos) {
+    s.fase = 'fim';
+    s.descanso = s.descansoTotal;
+    return { tipo: 'fim', fala: 'Você terminou todos os blocos. Parabéns!' };
+  }
+  s.bloco += 1;
+  s.tempoAnterior += s.tempo;
+  s.tempo = 0;
+  s.descanso = 0;
+  s.descansoTotal = s.descansoCurto;
+  s.ultimoAviso = null;
+  s.fase = 'foco';
+  return { tipo: 'fimDescanso', fala: `Descanso acabou. Vamos para o bloco ${s.bloco}.` };
+}
+
+// Botão de adiantar: do foco para o descanso, ou do descanso para o próximo bloco.
+function pular(s) {
+  if (s.fase === 'fim') return [];
+  s.pausada = false;
+  return [s.fase === 'foco' ? irParaDescanso(s, 'Ok, hora de descansar.') : terminarDescanso(s)];
+}
+
 // Avança o relógio em dt segundos. Devolve os acontecimentos (falas e mudanças de fase).
 function avancar(s, dt, situacao, aleatorio = Math.random) {
   const eventos = [];
@@ -164,10 +232,7 @@ function avancar(s, dt, situacao, aleatorio = Math.random) {
 
   if (s.fase === 'descanso') {
     s.descanso = Math.min(s.descansoTotal, s.descanso + dt);
-    if (s.descanso >= s.descansoTotal) {
-      s.fase = 'fim';
-      eventos.push({ tipo: 'fimDescanso', fala: 'Descanso acabou. Quando quiser, começamos outro bloco.' });
-    }
+    if (s.descanso >= s.descansoTotal) eventos.push(terminarDescanso(s));
     return eventos;
   }
 
@@ -208,17 +273,15 @@ function avancar(s, dt, situacao, aleatorio = Math.random) {
     }
   }
 
-  if (s.tempo >= s.focoTotal) {
-    s.fase = 'descanso';
-    eventos.push({ tipo: 'fimFoco', fala: 'Bloco concluído. Você conseguiu! Agora descanse.' });
-  }
+  if (s.tempo >= s.focoTotal) eventos.push(irParaDescanso(s));
   return eventos;
 }
 
 function resumo(s) {
+  const total = s.tempoAnterior + s.tempo;
   return {
-    focadoSeg: Math.max(0, s.tempo - s.tempoDistraido),
-    totalSeg: s.tempo,
+    focadoSeg: Math.max(0, total - s.tempoDistraido),
+    totalSeg: total,
     distracoes: s.distracoes
   };
 }
