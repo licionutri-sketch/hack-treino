@@ -13,6 +13,7 @@
   <ul id="lista"></ul>
 </main>
 <script src="app.js"></script>
+<script src="ia.js"></script>
 <script>
 const testes = [];
 const teste = (nome, fn) => testes.push({ nome, fn });
@@ -231,6 +232,31 @@ teste('Salva e carrega o preenchimento', () => {
   const armazem = { setItem: (k, v) => m[k] = v, getItem: k => m[k] ?? null };
   salvarPreparo(dados, armazem);
   igual(carregarPreparo(armazem).porque, dados.porque);
+});
+
+const daIA = { curtas: ['Sua noite livre chega mais cedo.', 'Volta, o sofá te espera.', 'Falta pouco para desligar tudo.'],
+  fortes: ['Se você parar agora, essa pendência vai jantar com você. Volta e resolve de uma vez.'] };
+teste('IA: aceita a resposta no formato certo, mesmo entre crases', () => {
+  igual(lerRespostaIA(JSON.stringify(daIA), dados).curtas.length, 3);
+  igual(lerRespostaIA('```json\n' + JSON.stringify(daIA) + '\n```', dados).fortes.length, 1);
+});
+teste('IA: descarta frase que copia o que a pessoa escreveu', () => {
+  const com = { ...daIA, curtas: [...daIA.curtas, 'Lembra: Quero ter a noite livre!'] };
+  igual(lerRespostaIA(JSON.stringify(com), dados).curtas.length, 3);
+});
+teste('IA: resposta quebrada ou incompleta é ignorada', () => {
+  igual(lerRespostaIA('desculpe, não consegui', dados), null);
+  igual(lerRespostaIA('{"curtas": ["só uma"]}', dados), null);
+  igual(lerRespostaIA('null', dados), null);
+});
+teste('IA: com frases da IA, a voz usa só elas', () => {
+  const s = criarSessao(dados);
+  s.falasIA = daIA;
+  certo(daIA.curtas.includes(passar(s, 10, 'fora')[0].fala));
+  certo(daIA.fortes.includes(passar(s, 30, 'fora')[0].fala));
+});
+teste('IA: lê o texto da resposta do Google', () => {
+  igual(textoDaResposta({ steps: [{ type: 'model_output', content: [{ type: 'text', text: 'oi' }] }] }), 'oi');
 });
 
 let ok = 0;

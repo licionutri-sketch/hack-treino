@@ -155,6 +155,25 @@ function sortear(total, anterior, aleatorio = Math.random) {
   return i >= anterior ? i + 1 : i;
 }
 
+const simplificar = texto => texto.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+
+// Confere o que a IA mandou. Descarta frase vazia, longa demais ou que copie o que a pessoa escreveu.
+// Devolve null se não sobrar o suficiente.
+function lerRespostaIA(texto, dados) {
+  let json;
+  try { json = JSON.parse(texto.replace(/^\s*```(json)?|```\s*$/g, '')); }
+  catch (e) { return null; }
+  const proibidos = [dados.atividade, dados.porque].map(simplificar).filter(p => p.split(' ').length > 1);
+  const limpar = lista => (Array.isArray(lista) ? lista : [])
+    .filter(f => typeof f === 'string')
+    .map(f => f.trim())
+    .filter(f => f && f.length <= 220 && !/[{}<>]/.test(f))
+    .filter(f => !proibidos.some(p => simplificar(f).includes(p)));
+  const curtas = limpar(json && json.curtas);
+  const fortes = limpar(json && json.fortes);
+  return curtas.length >= 3 && fortes.length >= 1 ? { curtas, fortes } : null;
+}
+
 // Preenche quanto tempo falta, no singular quando for 1.
 function montarFala(modelo, faltaSeg) {
   const falta = textoFalta(faltaSeg);
@@ -227,6 +246,9 @@ function criarSessao(dados, demo = false) {
     ultimaGeral: null,
     ultimaForteDoTema: null,
     ultimaForteGeral: null,
+    falasIA: null,           // preenchido se a pessoa usar a IA
+    ultimaDaIA: null,
+    ultimaForteDaIA: null,
     ultimoElogio: null
   };
 }
@@ -237,7 +259,9 @@ function escolher(s, chave, lista, aleatorio) {
 }
 
 // Alterna: uma chamada sobre o tema da pessoa, a seguinte geral.
+// Quando a IA já respondeu (s.falasIA), as frases dela têm preferência.
 function proximaCurta(s, aleatorio) {
+  if (s.falasIA) return escolher(s, 'ultimaDaIA', s.falasIA.curtas, aleatorio);
   const doTema = s.temas.length ? s.temas.flatMap(t => TEMAS[t].curtas) : SEM_TEMA.curtas;
   return s.chamadas++ % 2 === 0
     ? escolher(s, 'ultimaDoTema', doTema, aleatorio)
@@ -245,6 +269,7 @@ function proximaCurta(s, aleatorio) {
 }
 
 function proximaForte(s, aleatorio) {
+  if (s.falasIA) return escolher(s, 'ultimaForteDaIA', s.falasIA.fortes, aleatorio);
   const doTema = s.temas.flatMap(t => TEMAS[t].fortes);
   return s.fortes++ % 2 === 0 && doTema.length
     ? escolher(s, 'ultimaForteDoTema', doTema, aleatorio)

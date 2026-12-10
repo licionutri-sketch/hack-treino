@@ -10,7 +10,7 @@ São várias falas por tema e elogios curtos, sem repetir em seguida, para eu n�
 **Modo demonstração:** foco de 1 minuto.
 
 ## IA
-No futuro, criaria falas novas a partir do meu porquê. Hoje o app reconhece o tema e usa frases prontas, marcadas "Exemplo".
+Com a minha chave grátis do Gemini, cria falas novas a partir do meu porquê. Sem chave, o app reconhece o tema e usa frases prontas, marcadas "Exemplo".
 
 ## Fica de fora hoje
 Ver a página aberta, celular, login, histórico. A câmera não grava nada, e a tela avisa.

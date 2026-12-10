@@ -26,7 +26,7 @@ Alarme sempre igual a gente aprende a ignorar. Por isso as falas variam por tema
 
 ## Como foi construído
 
-- Arquitetura: `index.html` (tela), `app.js` (regras), `camera.js` (câmera), `estilo.css`, `testes.html`. Sem servidor.
+- Arquitetura: `index.html` (tela), `app.js` (regras), `camera.js` (câmera), `ia.js` (Gemini), `estilo.css`, `testes.html`. Sem servidor.
 - Rosto e celular são detectados com o MediaPipe, dentro do navegador. Nenhuma imagem é gravada ou enviada.
 - O relógio roda num *worker* e há uma janelinha flutuante, para o app seguir funcionando enquanto você usa outras telas.
 - Qualidade: testes automáticos em `testes.html`; critérios de pronto T1 a T3 em [docs/FICHA.md](docs/FICHA.md).
@@ -38,11 +38,12 @@ Alarme sempre igual a gente aprende a ignorar. Por isso as falas variam por tema
   - [Voz que insiste](docs/adr/0005-voz-que-insiste.md)
   - [Pomodoro ajustável](docs/adr/0006-pomodoro.md)
   - [Falas por tema, sem IA paga](docs/adr/0007-falas-por-tema.md)
+  - [IA grátis com a chave da própria pessoa](docs/adr/0008-ia-com-chave-propria.md)
 - Feito por Luan, com o Claude Code escrevendo o código e o Luan definindo o problema, decidindo e conferindo cada versão. Histórico nos commits.
 
 ## Limites e próximos passos
 
-- As falas são **exemplos prontos**, escolhidos pelo tema do seu porquê. A versão real usaria uma IA para criar falas novas, com a chave guardada num servidor.
+- A IA é opcional: com uma chave grátis do Gemini colada no app, as falas são criadas a partir do seu porquê. A chave fica só no seu navegador; o texto digitado vai para o Google. Sem chave, as falas são **exemplos prontos** escolhidos por tema.
 - O celular só é visto se aparecer na câmera.
 - O app não sabe qual página está aberta no computador.
 - Os limites de "olhar para o lado" e "para baixo" ainda precisam de ajuste com mais pessoas.

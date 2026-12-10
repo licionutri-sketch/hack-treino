@@ -39,6 +39,15 @@
 
     <label class="opcao"><input type="checkbox" id="demo"> Modo demonstração (foco de 1 minuto)</label>
 
+    <details id="caixaIA">
+      <summary>✨ Frases criadas por IA (opcional, grátis)</summary>
+      <p>1. Crie sua chave no <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.<br>2. Cole abaixo. Ela fica só neste navegador.</p>
+      <label for="chave">Sua chave do Gemini</label>
+      <input id="chave" type="password" autocomplete="off" placeholder="Cole a chave aqui">
+      <button id="apagarChave" class="link" type="button">Apagar chave</button>
+      <p class="privacidade">Com a IA ligada, o que você vai fazer e o seu porquê são enviados ao Google, que no plano grátis pode usar esses textos. Não escreva nada sigiloso. A imagem da câmera não é enviada.</p>
+    </details>
+
     <p class="aviso">👀 <strong>Ao começar, olhe para a tela por 3 segundos.</strong> É assim que o app aprende onde fica o seu rosto quando você está focado, para perceber quando você se vira. Ele não identifica quem você é.</p>
 
     <p id="erros" class="erro" role="alert"></p>
@@ -54,6 +63,7 @@
     </div>
     <p class="porque">Seu porquê: <em id="meuPorque"></em></p>
     <p id="situacao" class="situacao" aria-live="polite"></p>
+    <p id="estadoIA" hidden></p>
     <p id="fala" class="fala" hidden></p>
     <div class="botoes">
       <button id="pausar">Pausar</button>
@@ -75,12 +85,13 @@
   </section>
 
   <p class="privacidade">🔒 A câmera não grava nem envia nada. Tudo é analisado no seu computador.</p>
-  <p class="ia"><span class="selo">Exemplo</span> O app reconhece o tema do seu porquê e escolhe frases prontas sobre ele. Numa próxima versão, uma IA criaria falas novas.</p>
+  <p class="ia"><span class="selo">Exemplo</span> Sem chave de IA, o app reconhece o tema do seu porquê e escolhe frases prontas sobre ele.</p>
   <footer>Feito no Hack Brasil 2026 · 09/12/2026</footer>
 </main>
 
 <script src="app.js"></script>
 <script src="camera.js"></script>
+<script src="ia.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TEXTOS = {
@@ -193,6 +204,7 @@ async function comecar() {
   calar();
   abrirJanela();            // precisa vir direto do clique
   falar('Vamos lá. Olhe para a tela por três segundos, para eu aprender onde fica o seu rosto.');
+  pedirFalasIA(dados, sessao);   // não espera: o bloco começa na hora
 
   try {
     const nova = await ligarCamera($('video'));
@@ -204,6 +216,31 @@ async function comecar() {
     if (minha !== rodada) return;
     avisoCamera = '⚠️ Não consegui ligar a câmera. O cronômetro funciona, mas sem avisos. Permita a câmera, confira a internet e comece de novo.';
   }
+}
+
+// Se houver chave, pede frases à IA. Se falhar, ficam as frases prontas.
+async function pedirFalasIA(dados, minhaSessao) {
+  const chave = $('chave').value.trim();
+  $('estadoIA').hidden = !chave;
+  if (!chave) return;
+  $('estadoIA').textContent = '✨ A IA está criando suas frases...';
+  try {
+    const falas = await gerarFalas(chave, dados);
+    if (sessao !== minhaSessao) return;
+    minhaSessao.falasIA = falas;
+    $('estadoIA').textContent = '✨ Frases criadas pela IA para você.';
+  } catch (erro) {
+    if (sessao !== minhaSessao) return;
+    $('estadoIA').textContent = '⚠️ Não usei a IA: ' + erro.message + '. Vou usar as frases prontas.';
+  }
+}
+
+function guardarChave() {
+  try {
+    const chave = $('chave').value.trim();
+    if (chave) localStorage.setItem('foco.chaveGemini', chave);
+    else localStorage.removeItem('foco.chaveGemini');
+  } catch (e) { /* navegador sem armazenamento: a chave vale só enquanto a página está aberta */ }
 }
 
 // Olha pela câmera e diz se a pessoa está focada.
@@ -353,6 +390,10 @@ $('pular').onclick = adiantar;
 $('flutuar').onclick = abrirJanela;
 $('encerrar').onclick = encerrar;
 $('novo').onclick = () => mostrar('preparo');
+
+$('chave').onchange = guardarChave;
+$('apagarChave').onclick = () => { $('chave').value = ''; guardarChave(); };
+try { $('chave').value = localStorage.getItem('foco.chaveGemini') || ''; } catch (e) {}
 
 montarExemplos();
 const salvo = carregarPreparo();
