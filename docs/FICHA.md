@@ -1,8 +1,8 @@
 # Ficha: app de foco com câmera (computador, no navegador)
 
 ## 3 passos
-1. **Preparar:** escrevo a atividade, respondo "Por que isso é importante para você?" e escolho o tipo (computador, leitura ou escrita).
-2. **Focar:** vejo o cronômetro (25 min) e o descanso (5 min). Se fico 10 segundos fora (saí da frente ou virei o rosto), uma voz me chama, diz quanto falta e lembra o meu porquê. Em leitura e escrita, olhar para baixo vale.
+1. **Preparar:** escrevo a atividade, respondo "Por que isso é importante para você?" e escolho uma de 3 opções: trabalho no computador, leitura em livro físico ou escrita em caderno.
+2. **Focar:** vejo o cronômetro (25 min) e o descanso (5 min). Se fico 10 segundos distraído (saí da frente, olhei para o lado ou há um celular na câmera), uma voz diz quanto falta e lembra o meu porquê. Olhar para baixo é distração só no computador.
 3. **Terminar:** vejo quanto tempo foquei e quantas vezes me distraí.
 
 ## IA
