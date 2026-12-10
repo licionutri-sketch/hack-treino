@@ -1,0 +1,17 @@
+# Ficha: app de foco com câmera (computador, no navegador)
+
+## 3 passos
+1. **Preparar:** escrevo a atividade, respondo "Por que isso é importante para você?" e escolho o tipo (computador, leitura ou escrita).
+2. **Focar:** vejo o cronômetro (25 min) e o descanso (5 min). Se fico 10 segundos fora (saí da frente ou virei o rosto), uma voz me chama, diz quanto falta e lembra o meu porquê. Em leitura e escrita, olhar para baixo vale.
+3. **Terminar:** vejo quanto tempo foquei e quantas vezes me distraí.
+
+## IA
+Cria frases de incentivo a partir do meu porquê. Hoje aparecem como resposta marcada "Exemplo".
+
+## Fica de fora hoje
+Ver qual página está aberta, versão de celular, login, histórico. A imagem da câmera não é gravada nem enviada.
+
+## Testes de pronto
+- **T1:** preencho tudo, clico em "Começar" e vejo o cronômetro correndo com o meu porquê.
+- **T2:** saio da frente por 10 segundos e ouço a voz com o tempo que falta e o meu porquê.
+- **T3:** clico em "Encerrar" e vejo o tempo focado e o número de distrações.
