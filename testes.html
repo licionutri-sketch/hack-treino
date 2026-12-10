@@ -45,12 +45,20 @@ teste('T2: com 9 segundos fora, nenhum aviso', () => {
   const s = criarSessao(dados);
   igual(passar(s, 9, 'fora').length, 0);
 });
-teste('T2: com 10 segundos fora, chama com o tempo que falta e o porquê', () => {
+teste('T2: com 10 segundos fora, a primeira chamada lembra o porquê', () => {
   const s = criarSessao(dados);
   const c = so(passar(s, 10, 'fora'), 'chamada');
   igual(c.length, 1);
   certo(c[0].fala.toLowerCase().includes('quero ter a noite livre'), c[0].fala);
-  certo(c[0].fala.includes('25 minutos'), c[0].fala);
+});
+teste('As chamadas alternam: uma com o porquê, a seguinte sem', () => {
+  const s = criarSessao(dados);
+  const falas = [];
+  for (let i = 0; i < 6; i++) {
+    falas.push(so(passar(s, 10, 'fora'), 'chamada')[0].fala.toLowerCase());
+    passar(s, 3, 'foco');
+  }
+  falas.forEach((f, i) => igual(f.includes('quero ter a noite livre'), i % 2 === 0));
 });
 teste('T2: ao voltar, elogia', () => {
   const s = criarSessao(dados);
@@ -110,8 +118,8 @@ teste('São 10 chamadas curtas, 5 fortes e 5 elogios, todos diferentes', () => {
   igual(new Set(CHAMADAS_FORTES).size, 5);
   igual(new Set(ELOGIOS).size, 5);
 });
-teste('Toda chamada diz quanto falta e o porquê', () => {
-  [...CHAMADAS, ...CHAMADAS_FORTES].forEach(c => certo(c.includes('{falta}') && c.includes('{porque}'), c));
+teste('Nenhuma fala fica com campo sem preencher', () => {
+  [...CHAMADAS, ...CHAMADAS_FORTES].forEach(c => certo(!/[{}]/.test(montarFala(c, 90, 'teste')), c));
 });
 teste('Nunca repete a mesma fala em seguida', () => {
   let anterior = null;

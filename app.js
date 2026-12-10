@@ -18,27 +18,28 @@ const ATIVIDADES = {
   caderno: 'Escrita em caderno'
 };
 
-// Primeira chamada: curta, com o porquê logo no começo.
+// Primeira chamada, curta. As posições pares lembram o porquê; as ímpares só incentivam.
+// O app alterna entre as duas, para o motivo não virar repetição.
 const CHAMADAS = [
-  'Ei, lembra: {porque}. Faltam {falta}.',
-  'Volta! {porque}. Faltam {falta}.',
-  'Seu motivo: {porque}. Faltam {falta}.',
-  'Psiu: {porque}. Restam {falta}.',
-  'Foco: {porque}. Faltam {falta}.',
-  'Bora: {porque}. Restam {falta}.',
-  'Opa! {porque}. Faltam {falta}.',
-  'É por isto: {porque}. Faltam {falta}.',
-  'Respira: {porque}. Restam {falta}.',
-  'Comigo: {porque}. Faltam {falta}.'
+  'Ei, lembra por que você começou: {porque}.',
+  'Cadê você? Só mais {falta} e o descanso é seu.',
+  'Pensa no que te trouxe aqui: {porque}.',
+  'Volta aqui. Começar era o mais difícil, e você já fez.',
+  'Você me contou o motivo: {porque}.',
+  'Um passinho só: volta e faz a próxima parte.',
+  'Isso tudo tem um porquê: {porque}.',
+  'A distração pode esperar. Faltam {falta}.',
+  'Não esquece: {porque}.',
+  'Respira fundo e volta. Você dá conta.'
 ];
 
 // Se a pessoa continua fora: mais longa e mais firme.
 const CHAMADAS_FORTES = [
-  'Se liga! Você me disse que isso é importante: {porque}. Volta agora. Faltam {falta}.',
-  'Ei, já faz um tempo que você saiu. Lembra do que está em jogo: {porque}. Faltam {falta}.',
-  'Para tudo e me escuta. Você começou por um motivo: {porque}. Não deixa para depois. Faltam {falta}.',
-  'Você consegue, mas precisa voltar agora. Pensa bem: {porque}. Faltam {falta}.',
-  'Larga o que está na sua mão. O seu objetivo é este: {porque}. Ainda dá tempo. Faltam {falta}.'
+  'Se liga! Você mesmo me disse que isso é importante: {porque}. Volta agora.',
+  'Ei, já faz um tempo que você saiu. Se parar agora, essa tarefa vai te perseguir até a noite.',
+  'Para tudo e me escuta. Você já começou, não joga esse esforço fora. Faltam {falta}.',
+  'Imagina o alívio de ver isso pronto. Está na sua mão: volta agora e termina.',
+  'Larga o que você está fazendo e lembra do seu objetivo: {porque}. Ainda dá tempo.'
 ];
 
 const ELOGIOS = ['Boa!', 'Isso!', 'Aí sim!', 'Mandou bem!', 'Voltou!'];
@@ -134,10 +135,26 @@ function criarSessao(dados, demo = false) {
     ultimoAviso: null,
     distracoes: 0,
     tempoDistraido: 0,
-    ultimaChamada: null,
+    chamadas: 0,             // quantas chamadas curtas já saíram
+    ultimaComMotivo: null,
+    ultimaSemMotivo: null,
     ultimaForte: null,
     ultimoElogio: null
   };
+}
+
+// Alterna: uma chamada com o porquê, a seguinte sem.
+function proximaCurta(s, aleatorio) {
+  const resto = s.chamadas % 2;
+  const chave = resto === 0 ? 'ultimaComMotivo' : 'ultimaSemMotivo';
+  s[chave] = sortear(CHAMADAS.length / 2, s[chave], aleatorio);
+  s.chamadas += 1;
+  return CHAMADAS[s[chave] * 2 + resto];
+}
+
+function proximaForte(s, aleatorio) {
+  s.ultimaForte = sortear(CHAMADAS_FORTES.length, s.ultimaForte, aleatorio);
+  return CHAMADAS_FORTES[s.ultimaForte];
 }
 
 // Avança o relógio em dt segundos. Devolve os acontecimentos (falas e mudanças de fase).
@@ -171,12 +188,10 @@ function avancar(s, dt, situacao, aleatorio = Math.random) {
       }
       const repetir = !nova && s.tempo - s.ultimoAviso >= CONFIG.repetirSeg;
       if ((nova || repetir) && s.tempo < s.focoTotal) {
-        const lista = nova ? CHAMADAS : CHAMADAS_FORTES;
-        const chave = nova ? 'ultimaChamada' : 'ultimaForte';
-        s[chave] = sortear(lista.length, s[chave], aleatorio);
+        const modelo = nova ? proximaCurta(s, aleatorio) : proximaForte(s, aleatorio);
         s.ultimoAviso = s.tempo;
         s.avisado = true;
-        eventos.push({ tipo: 'chamada', forte: !nova, fala: montarFala(lista[s[chave]], s.focoTotal - s.tempo, s.porque) });
+        eventos.push({ tipo: 'chamada', forte: !nova, fala: montarFala(modelo, s.focoTotal - s.tempo, s.porque) });
       }
     }
   } else if (s.fora > 0) {
